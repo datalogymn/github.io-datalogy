@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataLogy — Дата анализ & Цахим зөвлөх</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c14;
+  --bg2: #0e1520;
+  --bg3: #131d2e;
+  --cyan: #06B6D4;
+  --cyan2: #00e5ff;
+  --cyan-dim: rgba(6,182,212,0.12);
+  --cyan-glow: rgba(6,182,212,0.25);
+  --text: #e8edf5;
+  --muted: #7a8a9e;
+  --border: rgba(6,182,212,0.2);
+  --gold: #f0b429;
+  --green: #10b981;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+/* ── HEADER ── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(8,12,20,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 clamp(1rem, 5vw, 4rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+}
+
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.logo span { color: var(--cyan); }
+
+nav { display: flex; gap: 2rem; align-items: center; }
+nav a {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+  white-space: nowrap;
+}
+nav a:hover { color: var(--cyan); }
+
+.nav-cta {
+  background: var(--cyan);
+  color: #080c14 !important;
+  padding: 0.5rem 1.2rem;
+  border-radius: 6px;
+  font-weight: 700 !important;
+  font-size: 0.85rem !important;
+  letter-spacing: 0.02em;
+  transition: background 0.2s, transform 0.15s !important;
+}
+.nav-cta:hover { background: var(--cyan2) !important; transform: translateY(-1px); }
+
+.menu-toggle {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  padding: 4px;
+}
+.menu-toggle span {
+  display: block;
+  width: 24px;
+  height: 2px;
+  background: var(--text);
+  border-radius: 2px;
+  transition: all 0.3s;
+}
+
+/* ── HERO ── */
+.hero {
+  position: relative;
+  min-height: 90vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(3rem, 8vh, 6rem) clamp(1rem, 5vw, 4rem);
+  overflow: hidden;
+  text-align: center;
+}
+
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 30%, transparent 100%);
+}
+
+.hero-glow {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(6,182,212,0.15) 0%, transparent 70%);
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 820px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--cyan-dim);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 0.4rem 1rem;
+  font-size: 0.8rem;
+  font-family: 'Space Mono', monospace;
+  color: var(--cyan);
+  margin-bottom: 1.5rem;
+  letter-spacing: 0.05em;
+}
+.hero-badge::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.7); }
+}
+
+.hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.25rem;
+}
+.hero h1 .line2 { color: var(--cyan); }
+
+.hero p {
+  font-size: clamp(1rem, 2vw, 1.15rem);
+  color: var(--muted);
+  line-height: 1.7;
+  max-width: 620px;
+  margin: 0 auto 2.5rem;
+}
+
+.hero-btns {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  background: var(--cyan);
+  color: #080c14;
+  padding: 0.85rem 2rem;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.btn-primary:hover {
+  background: var(--cyan2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(6,182,212,0.3);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  padding: 0.85rem 2rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  transition: all 0.2s;
+}
+.btn-secondary:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  transform: translateY(-2px);
+}
+
+.hero-stats {
+  margin-top: 4rem;
+  display: flex;
+  justify-content: center;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  flex-wrap: wrap;
+}
+.stat { text-align: center; }
+.stat-num {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.8rem;
+  color: var(--cyan);
+  display: block;
+}
+.stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem; }
+
+/* ── SECTION BASE ── */
+section { position: relative; }
+.section-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: clamp(4rem, 8vh, 7rem) clamp(1rem, 5vw, 2rem);
+}
+.section-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--cyan);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: 1rem;
+}
+.section-sub {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+/* ── SERVICES ── */
+#services { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+  margin-top: 3rem;
+}
+
+.service-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+.service-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.service-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(6,182,212,0.15);
+  border-color: rgba(6,182,212,0.4);
+}
+.service-card:hover::before { opacity: 1; }
+
+.service-icon {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+.service-card h3 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+  color: #fff;
+}
+.service-card p { font-size: 0.9rem; color: var(--muted); line-height: 1.65; }
+
+/* ── PRICING ── */
+#pricing { background: var(--bg); }
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 1.5rem;
+  margin-top: 3rem;
+}
+
+.pricing-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 2rem;
+  position: relative;
+  transition: transform 0.25s, box-shadow 0.25s;
+  display: flex;
+  flex-direction: column;
+}
+.pricing-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(6,182,212,0.12);
+}
+.pricing-card.featured {
+  border-color: var(--cyan);
+  background: linear-gradient(135deg, #0e1d2e, #112230);
+}
+.popular-tag {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--cyan);
+  color: #080c14;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: 'Space Mono', monospace;
+  padding: 0.25rem 0.9rem;
+  border-radius: 100px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.pricing-category {
+  font-size: 0.75rem;
+  font-family: 'Space Mono', monospace;
+  color: var(--cyan);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.pricing-name {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+}
+.pricing-price {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 2rem;
+  color: #fff;
+  margin-bottom: 0.25rem;
+}
+.pricing-price span {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pricing-desc {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+  line-height: 1.6;
+}
+.pricing-features {
+  list-style: none;
+  margin-bottom: 2rem;
+  flex: 1;
+}
+.pricing-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  color: var(--text);
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  line-height: 1.5;
+}
+.pricing-features li::before {
+  content: '✓';
+  color: var(--green);
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.pricing-features li.na { color: var(--muted); }
+.pricing-features li.na::before { content: '–'; color: var(--muted); }
+
+.btn-book {
+  display: block;
+  text-align: center;
+  background: var(--cyan-dim);
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  padding: 0.8rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+}
+.btn-book:hover, .btn-book.active {
+  background: var(--cyan);
+  color: #080c14;
+  border-color: var(--cyan);
+}
+.pricing-card.featured .btn-book {
+  background: var(--cyan);
+  color: #080c14;
+  border-color: var(--cyan);
+}
+.pricing-card.featured .btn-book:hover { background: var(--cyan2); }
+
+.pricing-note {
+  text-align: center;
+  margin-top: 1.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.pricing-note strong { color: var(--text); }
+
+/* ── BOOKING ── */
+#booking { background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+.booking-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 3rem;
+  margin-top: 3rem;
+  align-items: start;
+}
+
+.booking-info h3 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+}
+.booking-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.step {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.step-num {
+  width: 28px;
+  height: 28px;
+  background: var(--cyan-dim);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+.step-text h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.2rem; }
+.step-text p { font-size: 0.82rem; color: var(--muted); }
+
+.booking-guarantee {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+.booking-guarantee p { font-size: 0.875rem; color: var(--muted); line-height: 1.6; }
+.booking-guarantee strong { color: var(--cyan); }
+
+/* FORM */
+.booking-form {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 2rem;
+}
+.booking-form h3 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-group { margin-bottom: 1rem; }
+.form-group label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+  letter-spacing: 0.02em;
+}
+.form-group label span { color: var(--cyan); }
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+  appearance: none;
+}
+.form-group select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2306B6D4' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(6,182,212,0.1);
+}
+.form-group textarea { resize: vertical; min-height: 90px; }
+.form-group input::placeholder,
+.form-group textarea::placeholder { color: var(--muted); opacity: 0.6; }
+
+/* Time slots */
+.time-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.time-slot {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.2rem;
+  text-align: center;
+  font-size: 0.78rem;
+  font-family: 'Space Mono', monospace;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.time-slot:hover { border-color: var(--cyan); color: var(--cyan); }
+.time-slot.selected {
+  background: var(--cyan-dim);
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.time-slot.unavailable {
+  opacity: 0.35;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.submit-btn {
+  width: 100%;
+  background: var(--cyan);
+  color: #080c14;
+  border: none;
+  border-radius: 8px;
+  padding: 0.9rem;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.submit-btn:hover { background: var(--cyan2); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(6,182,212,0.3); }
+
+.form-success {
+  display: none;
+  text-align: center;
+  padding: 2rem;
+}
+.form-success .checkmark {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+.form-success h3 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--green);
+  margin-bottom: 0.5rem;
+  justify-content: center;
+}
+.form-success p { color: var(--muted); font-size: 0.9rem; }
+
+/* ── FAQ ── */
+#faq { background: var(--bg); }
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+  margin-top: 3rem;
+}
+
+.faq-item {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.faq-item:hover { border-color: rgba(6,182,212,0.35); }
+
+.faq-q {
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-align: left;
+  padding: 1.25rem 1.5rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  line-height: 1.5;
+}
+.faq-icon {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1rem;
+  color: var(--cyan);
+  transition: transform 0.3s;
+}
+.faq-item.open .faq-icon { transform: rotate(45deg); }
+
+.faq-a {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease, padding 0.3s;
+  padding: 0 1.5rem;
+}
+.faq-item.open .faq-a {
+  max-height: 300px;
+  padding: 0 1.5rem 1.25rem;
+}
+.faq-a p { font-size: 0.875rem; color: var(--muted); line-height: 1.7; }
+
+/* ── CONTACT STRIP ── */
+#contact {
+  background: linear-gradient(135deg, #0b1828, #091522);
+  border-top: 1px solid var(--border);
+}
+.contact-inner {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 5rem 1.5rem;
+  text-align: center;
+}
+.contact-inner h2 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  margin-bottom: 1rem;
+  letter-spacing: -0.02em;
+}
+.contact-inner p { color: var(--muted); margin-bottom: 2rem; font-size: 1rem; line-height: 1.7; }
+.contact-links {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+.contact-link:hover { border-color: var(--cyan); color: var(--cyan); transform: translateY(-2px); }
+.contact-link.primary {
+  background: var(--cyan);
+  color: #080c14;
+  border-color: var(--cyan);
+  font-weight: 700;
+}
+.contact-link.primary:hover { background: var(--cyan2); color: #080c14; }
+
+/* ── FOOTER ── */
+footer {
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: 2rem clamp(1rem, 5vw, 4rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.footer-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.footer-logo span { color: var(--cyan); }
+footer p { font-size: 0.82rem; color: var(--muted); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  nav { display: none; position: fixed; top: 68px; left: 0; right: 0; background: var(--bg); border-bottom: 1px solid var(--border); flex-direction: column; padding: 1.5rem; gap: 1rem; z-index: 99; }
+  nav.open { display: flex; }
+  .menu-toggle { display: flex; }
+
+  .booking-layout { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .time-slots { grid-template-columns: repeat(3, 1fr); }
+
+  .hero-stats { gap: 2rem; }
+  footer { flex-direction: column; text-align: center; }
+}
+
+@media (max-width: 480px) {
+  .time-slots { grid-template-columns: repeat(2, 1fr); }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .faq-grid { grid-template-columns: 1fr; }
+}
+
+/* ── SCROLL REVEAL ── */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.55s ease, transform 0.55s ease; }
+.reveal.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Data<span>Logy</span></div>
+  <nav id="nav">
+    <a href="#services">Үйлчилгээ</a>
+    <a href="#pricing">Үнэ</a>
+    <a href="#booking">Цаг захиалах</a>
+    <a href="#faq">Асуулт</a>
+    <a href="https://m.me/61576438424380" target="_blank" class="nav-cta">Чат →</a>
+  </nav>
+  <div class="menu-toggle" id="menuToggle" onclick="document.getElementById('nav').classList.toggle('open')">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-badge">24/7 онлайн үйлчилгээ</div>
+    <h1>
+      Таны өгөгдлийг<br>
+      <span class="line2">мэргэжлийн түвшинд</span><br>
+      шинжилнэ
+    </h1>
+    <p>Stata, SPSS програм ашиглан эрдэм шинжилгээний судалгааны өгөгдлийн шинжилгээ, Microsoft Office зөвлөгөө, цахим техникийн тусламжийг нэг дороос авна уу.</p>
+    <div class="hero-btns">
+      <a href="#booking" class="btn-primary">📅 Цаг захиалах</a>
+      <a href="#pricing" class="btn-secondary">Үнийн мэдээлэл →</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <span class="stat-num">24/7</span>
+        <div class="stat-label">Шуурхай үйлчилгээ</div>
+      </div>
+      <div class="stat">
+        <span class="stat-num">Stata & SPSS</span>
+        <div class="stat-label">Мэргэжлийн програм</div>
+      </div>
+      <div class="stat">
+        <span class="stat-num">100%</span>
+        <div class="stat-label">Онлайн үйлчилгээ</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-tag">// үйлчилгээнүүд</p>
+      <h2 class="section-title">Бид юу хийдэг вэ?</h2>
+      <p class="section-sub">Өгөгдлийн шинжилгээнээс эхлээд техникийн зөвлөгөө хүртэл — бүх шаардлагыг нэг дороос шийднэ.</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card reveal">
+        <span class="service-icon">📊</span>
+        <h3>Өгөгдлийн шинжилгээ</h3>
+        <p>Stata болон SPSS програм ашиглан дата цэвэрлэх, регрессийн анализ, дескриптив статистик, гипотез шалгах зэрэг бүх төрлийн статистик шинжилгээ хийнэ.</p>
+      </div>
+      <div class="service-card reveal">
+        <span class="service-icon">💼</span>
+        <h3>Судалгааны ажлын тусламж</h3>
+        <p>Бакалавр, магистр, докторын зэрэг хамгаалах, эрдэм шинжилгээний өгүүлэл бичихэд шаардлагатай бүх статистик хэрэглэгдэхүүнийг бэлтгэнэ.</p>
+      </div>
+      <div class="service-card reveal">
+        <span class="service-icon">💻</span>
+        <h3>Microsoft Office зөвлөгөө</h3>
+        <p>Word форматлах, Excel томъёо болон дата анализ, PowerPoint слайд бэлтгэх зэрэг ахисан түвшний ур чадвар эзэмшихэд туслана.</p>
+      </div>
+      <div class="service-card reveal">
+        <span class="service-icon">🤖</span>
+        <h3>Цахим техникийн зөвлөх</h3>
+        <p>Компьютер удаашрах, програм гацах, вирусний асуудал зэрэг техникийн саатлыг онлайнаар шуурхай шийдвэрлэнэ.</p>
+      </div>
+      <div class="service-card reveal">
+        <span class="service-icon">📈</span>
+        <h3>Тайлан болон дүрслэл</h3>
+        <p>Судалгааны үр дүнг хүснэгт, граф, диаграмаар дүрслэн гаргах, тайлан бичих, APA/MLA форматад оруулах.</p>
+      </div>
+      <div class="service-card reveal">
+        <span class="service-icon">💬</span>
+        <h3>Чатбот үйлчилгээ</h3>
+        <p>24/7 ажиллах ухаалаг чатботоор дамжуулан таны асуулт, захиалгыг хүлээн авч, шуурхай хариу өгнө.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-tag">// үнийн тариф</p>
+      <h2 class="section-title">Тодорхой үнэтэй,<br>ил тод үйлчилгээ</h2>
+      <p class="section-sub">Нуугдмал нэмэлт төлбөргүй. Захиалгын өмнө үнийг тодорхой мэдэх боломжтой.</p>
+    </div>
+
+    <div class="pricing-grid reveal">
+
+      <!-- Хурдан зөвлөгөө -->
+      <div class="pricing-card">
+        <p class="pricing-category">Хурдан тусламж</p>
+        <div class="pricing-name">Экспресс зөвлөгөө</div>
+        <div class="pricing-price">₮15,000 <span>/ 30 мин</span></div>
+        <p class="pricing-desc">Хурдан асуулт, жижиг засвар, хялбар тохиолдолд.</p>
+        <ul class="pricing-features">
+          <li>1-2 асуулт шийдвэрлэх</li>
+          <li>Office формат засвар</li>
+          <li>Техникийн жижиг асуудал</li>
+          <li>30 минутын онлайн зөвлөгөө</li>
+          <li class="na">Дата шинжилгээ</li>
+          <li class="na">Тайлан бэлтгэл</li>
+        </ul>
+        <button class="btn-book" onclick="selectPackage('Экспресс зөвлөгөө — ₮15,000')">Цаг захиалах</button>
+      </div>
+
+      <!-- Стандарт -->
+      <div class="pricing-card featured">
+        <div class="popular-tag">⭐ ХАМГИЙН АЛДАРТАЙ</div>
+        <p class="pricing-category">Судалгааны ажил</p>
+        <div class="pricing-name">Стандарт анализ</div>
+        <div class="pricing-price">₮50,000 <span>/ ажил</span></div>
+        <p class="pricing-desc">Нэг бүлэг дата шинжилгээ, бакалаврын ажилд тохиромжтой.</p>
+        <ul class="pricing-features">
+          <li>Дата цэвэрлэлт & шинжилгээ</li>
+          <li>Дескриптив статистик</li>
+          <li>1-2 регрессийн загвар</li>
+          <li>Stata эсвэл SPSS файл</li>
+          <li>Хүснэгт, граф дүрслэл</li>
+          <li>1 удаагийн засвар үнэгүй</li>
+        </ul>
+        <button class="btn-book" onclick="selectPackage('Стандарт анализ — ₮50,000')">Цаг захиалах</button>
+      </div>
+
+      <!-- Дэлгэрэнгүй -->
+      <div class="pricing-card">
+        <p class="pricing-category">Магистр / Докторант</p>
+        <div class="pricing-name">Дэлгэрэнгүй анализ</div>
+        <div class="pricing-price">₮120,000 <span>/ ажил</span></div>
+        <p class="pricing-desc">Нарийн статистик аргачлал, магистрын зэрэгт тохиромжтой.</p>
+        <ul class="pricing-features">
+          <li>Бүрэн дата шинжилгээ</li>
+          <li>Олон хувьсагчийн анализ</li>
+          <li>Panel / time-series загвар</li>
+          <li>Эрдэм шинжилгээний тайлан</li>
+          <li>APA форматтай хүснэгтүүд</li>
+          <li>3 хүртэл засвар үнэгүй</li>
+        </ul>
+        <button class="btn-book" onclick="selectPackage('Дэлгэрэнгүй анализ — ₮120,000')">Цаг захиалах</button>
+      </div>
+
+      <!-- Office -->
+      <div class="pricing-card">
+        <p class="pricing-category">Оффис үйлчилгээ</p>
+        <div class="pricing-name">Office тусламж</div>
+        <div class="pricing-price">₮20,000 <span>/ 1 цаг</span></div>
+        <p class="pricing-desc">Word, Excel, PowerPoint-ийн ахисан үйлдлүүд.</p>
+        <ul class="pricing-features">
+          <li>Word форматлах & загвар</li>
+          <li>Excel томъёо, pivot</li>
+          <li>PowerPoint слайд дизайн</li>
+          <li>1 цагийн зөвлөгөө</li>
+          <li class="na">Дата анализ</li>
+          <li class="na">Статистик тайлан</li>
+        </ul>
+        <button class="btn-book" onclick="selectPackage('Office тусламж — ₮20,000')">Цаг захиалах</button>
+      </div>
+
+    </div>
+
+    <p class="pricing-note reveal">
+      <strong>Тэмдэглэл:</strong> Томоохон судалгааны ажил, тусгай шаардлагатай тохиолдолд үнийг тодруулахын тулд чатаар холбогдоно уу. Урьдчилгаа 50% төлбөр шаардагдана.
+    </p>
+  </div>
+</section>
+
+<!-- BOOKING -->
+<section id="booking">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-tag">// цаг захиалга</p>
+      <h2 class="section-title">Цагаа захиалаарай</h2>
+      <p class="section-sub">Доорх формыг бөглөнө үү. Бид 2 цагийн дотор имэйлээр баталгаажуулна.</p>
+    </div>
+
+    <div class="booking-layout">
+      <!-- Info -->
+      <div class="booking-info reveal">
+        <h3>Яаж ажилладаг вэ?</h3>
+        <div class="booking-steps">
+          <div class="step">
+            <div class="step-num">01</div>
+            <div class="step-text">
+              <h4>Захиалга илгээх</h4>
+              <p>Хүссэн өдөр, цаг, үйлчилгээгээ сонгон форм бөглөнө үү.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">02</div>
+            <div class="step-text">
+              <h4>Баталгаажуулалт</h4>
+              <p>Бид 2 цагийн дотор имэйлээр баталгаажуулж, нарийвчилсан зааврыг илгээнэ.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">03</div>
+            <div class="step-text">
+              <h4>Онлайн уулзалт</h4>
+              <p>Тохирсон цагт Zoom/Google Meet-ээр холбогдон ажиллана.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">04</div>
+            <div class="step-text">
+              <h4>Үр дүнгийн хүлээлт</h4>
+              <p>Тохиролцсон хугацаанд дуусгасан ажлыг шилжүүлнэ.</p>
+            </div>
+          </div>
+        </div>
+        <div class="booking-guarantee">
+          <p>🛡️ <strong>Баталгаа:</strong> Хэрэв үйлчилгээ тохироогүй бол урьдчилгаа төлбөрийг буцаан олгоно. Таны өгөгдлийн нууцлал бүрэн хамгаалагдана.</p>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <div class="booking-form reveal" id="bookingForm">
+        <h3>📅 Мэдээллээ үлдээгээрэй</h3>
+
+        <div id="formContent">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Нэр <span>*</span></label>
+              <input type="text" id="f-name" placeholder="Таны нэр" required>
+            </div>
+            <div class="form-group">
+              <label>Утасны дугаар <span>*</span></label>
+              <input type="tel" id="f-phone" placeholder="+976 xxxxxxxx" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Имэйл хаяг <span>*</span></label>
+            <input type="email" id="f-email" placeholder="example@gmail.com" required>
+          </div>
+          <div class="form-group">
+            <label>Үйлчилгээний төрөл <span>*</span></label>
+            <select id="f-service">
+              <option value="">— Сонгоно уу —</option>
+              <option>Экспресс зөвлөгөө — ₮15,000</option>
+              <option>Стандарт анализ — ₮50,000</option>
+              <option>Дэлгэрэнгүй анализ — ₮120,000</option>
+              <option>Office тусламж — ₮20,000</option>
+              <option>Тусгай захиалга (үнэ тохиролцоно)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Өдөр <span>*</span></label>
+              <input type="date" id="f-date" min="">
+            </div>
+            <div class="form-group">
+              <label>Цаг сонгох <span>*</span></label>
+              <div class="time-slots">
+                <div class="time-slot" onclick="selectTime(this)">09:00</div>
+                <div class="time-slot" onclick="selectTime(this)">10:00</div>
+                <div class="time-slot" onclick="selectTime(this)">11:00</div>
+                <div class="time-slot unavailable">12:00</div>
+                <div class="time-slot" onclick="selectTime(this)">13:00</div>
+                <div class="time-slot" onclick="selectTime(this)">14:00</div>
+                <div class="time-slot" onclick="selectTime(this)">15:00</div>
+                <div class="time-slot unavailable">16:00</div>
+                <div class="time-slot" onclick="selectTime(this)">17:00</div>
+                <div class="time-slot" onclick="selectTime(this)">18:00</div>
+                <div class="time-slot" onclick="selectTime(this)">19:00</div>
+                <div class="time-slot" onclick="selectTime(this)">20:00</div>
+              </div>
+              <input type="hidden" id="f-time">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Ажлынхаа тухай товч тайлбар</label>
+            <textarea id="f-desc" placeholder="Жишээ нь: Магистрын ажлын 4-р бүлгийн регрессийн анализ, 200 хувьсагчтай SPSS файл байгаа..."></textarea>
+          </div>
+          <button class="submit-btn" onclick="submitForm()">
+            Захиалга илгээх →
+          </button>
+        </div>
+
+        <div class="form-success" id="formSuccess">
+          <div class="checkmark">✅</div>
+          <h3>Захиалга амжилттай!</h3>
+          <p id="successMsg">2 цагийн дотор имэйлээр баталгаажуулалт илгээнэ. Баярлалаа!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="section-inner">
+    <div class="reveal">
+      <p class="section-tag">// түгээмэл асуулт</p>
+      <h2 class="section-title">Хариулт байгаа<br>асуултуудаас</h2>
+      <p class="section-sub">Хамгийн их асуудаг асуултуудад хариулт бэлтгэлээ. Хэрэв олдохгүй бол чатаар асуугаарай.</p>
+    </div>
+
+    <div class="faq-grid reveal">
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Stata/SPSS файл байхгүй ч болох уу?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">
+          <p>Тийм ээ. Excel, CSV, Google Sheets форматтай өгөгдлийг аваад боловсруулах боломжтой. Хэрэв ямар ч файл байхгүй бол анкетын үр дүнгийг оруулахад туслана.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Яаралтай захиалга болох уу?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">
+          <p>Тийм. Яаралтай тохиолдолд нэмэлт 30-50% нэмэлт хүргэлтийн хөлстэйгээр маргааш эсвэл тэр өдрийнхөө дотор дуусгана. Чатаар шууд холбогдоорой.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Хэдэн хоногт дуусгаж өгдөг вэ?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">
+          <p>Стандарт захиалга 1-2 ажлын өдрийн дотор. Дэлгэрэнгүй анализ 3-5 ажлын өдөр. Яаралтай тохиолдолд тэр өдрийн дотор хийх боломжтой (нэмэлт төлбөртэй).</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Өгөгдлийн нууцлал хэрхэн хангагддаг вэ?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">
+          <p>Таны өгөгдлийг гуравдагч этгээдэд огт дамжуулахгүй. Ажил дууссаны дараа бидний системээс устгана. Шаардлагатай бол нууцлалын гэрээ байгуулна.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Төлбөрийг хэрхэн төлдөг вэ?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">
+          <p>Захиалгын баталгаажуулалтын дараа 50% урьдчилгаа төлбөр дансаар хийнэ. Ажил дуусч, хүлээлгэж өгөхөд үлдсэн 50%-ийг төлнө. Qpay болон банкны шилжүүлэг хүлээн авна.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Засвар хийлгэх боломжтой юу?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">
+          <p>Тийм. Стандарт багцад 1 удаагийн үнэгүй засвар, дэлгэрэнгүй багцад 3 хүртэл үнэгүй засвар орно. Нэмэлт засвар тохиролцсон үнэтэй хийнэ.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Судалгааны аргачлалаа мэдэхгүй байвал юу хийх вэ?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">
+          <p>Санаа зоволтгүй. Судалгааны зорилго, өгөгдлийнхөө тухай ярилцвал бид хамгийн тохиромжтой статистик аргыг зөвлөн сонгоно. Зөвлөгөөний уулзалт үнэгүй.</p>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          APA/MLA форматтай хүснэгт хийж өгдөг үү?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">
+          <p>Тийм. Стандарт болон дэлгэрэнгүй багцад APA форматтай хүснэгт, граф автоматаар орно. Word болон PDF форматаар хүргэлт хийнэ.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-inner">
+    <div class="reveal">
+      <h2>Шууд холбогдох<br><span style="color:var(--cyan)">бэлэн байна</span></h2>
+      <p>Асуулт байвал чатботоор мессеж илгээгээрэй. Эсвэл имэйлээр дэлгэрэнгүй мэдэгдэнэ үү.</p>
+      <div class="contact-links">
+        <a href="https://m.me/61576438424380" target="_blank" class="contact-link primary">💬 Messenger-ээр чатлах</a>
+        <a href="mailto:contact.datalogy@gmail.com" class="contact-link">✉️ contact.datalogy@gmail.com</a>
+        <a href="#booking" class="contact-link">📅 Цаг захиалах</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Data<span>Logy</span></div>
+  <p>© 2026 DataLogy. Бүх эрх хуулиар хамгаалагдсан.</p>
+  <p style="font-size:0.8rem;color:var(--muted)">contact.datalogy@gmail.com</p>
+</footer>
+
+<script>
+// ── MIN DATE ──
+const dateInput = document.getElementById('f-date');
+if (dateInput) {
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  dateInput.min = tomorrow.toISOString().split('T')[0];
+}
+
+// ── TIME SLOT ──
+function selectTime(el) {
+  if (el.classList.contains('unavailable')) return;
+  document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('f-time').value = el.textContent.trim();
+}
+
+// ── PACKAGE PRE-SELECT ──
+function selectPackage(pkg) {
+  const sel = document.getElementById('f-service');
+  if (sel) {
+    for (let opt of sel.options) {
+      if (opt.value === pkg) { opt.selected = true; break; }
+    }
+  }
+  document.getElementById('booking').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── FORM SUBMIT ──
+function submitForm() {
+  const name = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const service = document.getElementById('f-service').value;
+  const date = document.getElementById('f-date').value;
+  const time = document.getElementById('f-time').value;
+
+  if (!name || !phone || !email || !service || !date || !time) {
+    alert('Бүх шаардлагатай талбарыг бөглөнө үү (*). Цагаа сонгоно уу.');
+    return;
+  }
+  if (!/^\S+@\S+\.\S+$/.test(email)) {
+    alert('Имэйл хаягаа зөв оруулна уу.');
+    return;
+  }
+
+  document.getElementById('formContent').style.display = 'none';
+  document.getElementById('formSuccess').style.display = 'block';
+  const d = new Date(date);
+  const dayNames = ['Ням','Даваа','Мягмар','Лхагва','Пүрэв','Баасан','Бямба'];
+  document.getElementById('successMsg').textContent =
+    `${name} таны захиалга хүлээн авлаа. ${d.getMonth()+1}/${d.getDate()} (${dayNames[d.getDay()]}) ${time} цагийн цаг баталгаажуулалтыг ${email} хаягт 2 цагийн дотор илгээнэ.`;
+}
+
+// ── FAQ ──
+function toggleFaq(btn) {
+  const item = btn.parentElement;
+  const isOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+  if (!isOpen) item.classList.add('open');
+}
+
+// ── SCROLL REVEAL ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── CLOSE NAV ON LINK CLICK (mobile) ──
+document.querySelectorAll('#nav a').forEach(a => {
+  a.addEventListener('click', () => document.getElementById('nav').classList.remove('open'));
+});
+</script>
+</body>
+</html>
